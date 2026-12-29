@@ -59,27 +59,35 @@ const nameAt=(b,p)=>{let n=NAMES[b][0]?.[1]||'';for(const [s,c] of NAMES[b])if(p
 function sched(){
   while(tBar!==null&&playing){const [len,evs]=BARS[cur];
     if(evI>=evs.length){const end=tBar+len*step();if(end>ac.currentTime+.18)return;
-      const [a,z]=span();tBar=end;evI=0;if(cur>=z){if(loop.getAttribute('aria-pressed')==='true')cur=a;else{queue.push([end,-1]);tBar=null;return}}else cur++;continue}
+      const [a,z]=span();tBar=end;evI=0;if(cur>=z){if(loop.getAttribute('aria-pressed')==='true'){cur=a;tl.push([end,cur]);continue}else{queue.push([end,-1]);tBar=null;return}}else cur++;tl.push([end,cur]);continue}
     const e=evs[evI],t=tBar+e[0]*step();if(t>ac.currentTime+.18)return;
     fire(e,Math.max(t,ac.currentTime));queue.push([t,cur,evI]);evI++}}
-let lit=[],nowBar=-1,from=0;
+// the place in the tab: last note reached (index -1 = start of the bar). Stopping keeps it, playing goes on from it.
+let lit=[],nowBar=-1,hereBar=0,here=-1,from=0,tl=[];
+const rule=document.createElementNS('http://www.w3.org/2000/svg','path');rule.id='line';rule.setAttribute('d','M0 31V142');
+function line(b,p){const g=cells[b].querySelector('svg');if(rule.parentNode!==g)g.insertBefore(rule,g.querySelector('.e'));   // behind the numbers, so they stay readable
+  rule.setAttribute('transform',`translate(${Math.min(TAB.X(p),TAB.W(BARS[b][0])).toFixed(1)} 0)`)}
 function mark(b,i){
   for(const e of lit)e.classList.remove('on');lit=[];
   if(b!==nowBar){cells[nowBar]?.classList.remove('now');nowBar=b;const c=cells[b];c.classList.add('now');
     if(playing){const r=c.getBoundingClientRect(),lid=neck.getBoundingClientRect().bottom;if(r.top<lid+4||r.bottom>innerHeight-84)scrollTo({top:scrollY+r.top-lid-14,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
-  const p=i<0?0:BARS[b][1][i][0],nm=nameAt(b,p);
+  const p=i<0?0:BARS[b][1][i][0],nm=nameAt(b,p);hereBar=b;here=i;if(!playing)line(b,p);
   if(i>=0){const e=cells[b].querySelector(`[data-i="${i}"]`);if(e){e.classList.add('on');lit=[e]}}
   nowOut.innerHTML=`${b+1}小節　${nm.replaceAll('♭','<i class="fl">♭</i>')}`;at=[b,Math.max(i,0)];showNotes()}
-function frame(){const t=ac.currentTime-(ac.outputLatency||0);while(queue.length&&queue[0][0]<=t){const q=queue.shift();if(q[1]<0){stop();cur=span()[0];return}mark(q[1],q[2])}if(playing)raf=requestAnimationFrame(frame)}
-function start(b,i=0){if(!ac)init();ac.resume();clearInterval(timer);cancelAnimationFrame(raf);for(let s=1;s<=6;s++)stopString(s,ac.currentTime);
-  cur=b;evI=i;queue=[];tBar=ac.currentTime+.12-(i?BARS[b][1][i][0]*step():0);playing=true;btn.textContent='■';btn.setAttribute('aria-label','停止');sched();timer=setInterval(sched,40);raf=requestAnimationFrame(frame)}
-function stop(){playing=false;clearInterval(timer);cancelAnimationFrame(raf);queue=[];if(ac)for(let s=1;s<=6;s++)stopString(s,ac.currentTime);btn.textContent='▶';btn.setAttribute('aria-label','再生');for(const e of lit)e.classList.remove('on');lit=[];if(nowBar>=0)cur=nowBar}
-btn.onclick=()=>{if(playing)return stop();const [a,z]=span();if(cur<a||cur>z)start(a);else start(cur,from);from=0};
+function frame(){const t=ac.currentTime-(ac.outputLatency||0);
+  while(tl.length>1&&tl[1][0]<=t)tl.shift();
+  while(queue.length&&queue[0][0]<=t){const q=queue.shift();if(q[1]<0){stop();mark(span()[0],-1);return}mark(q[1],q[2])}
+  if(!playing)return;
+  const [t0,b]=tl[0],p=Math.min(Math.max((t-t0)/step(),from),BARS[b][0]);if(b!==nowBar)mark(b,-1);line(b,p);if(p>from)from=0;raf=requestAnimationFrame(frame)}
+function start(b,i=-1){if(!ac)init();ac.resume();clearInterval(timer);cancelAnimationFrame(raf);for(let s=1;s<=6;s++)stopString(s,ac.currentTime);
+  from=i<0?0:BARS[b][1][i][0];cur=b;evI=Math.max(i,0);queue=[];tBar=ac.currentTime+.12-from*step();tl=[[tBar,b]];playing=true;mark(b,i);btn.textContent='■';btn.setAttribute('aria-label','停止');sched();timer=setInterval(sched,40);raf=requestAnimationFrame(frame)}
+function stop(){playing=false;clearInterval(timer);cancelAnimationFrame(raf);queue=[];if(ac)for(let s=1;s<=6;s++)stopString(s,ac.currentTime);btn.textContent='▶';btn.setAttribute('aria-label','再生');mark(hereBar,here)}
+btn.onclick=()=>{if(playing)return stop();const [a,z]=span();if(hereBar<a||hereBar>z)start(a);else start(hereBar,here)};
 document.querySelector('main').onclick=e=>{const g=e.target.closest('.go');if(g){range.value=g.dataset.s;start(span()[0]);return}
   const c=e.target.closest('.bar');if(!c)return;const b=+c.dataset.b-1,[a,z]=span();if(b<a||b>z)range.value='all';let i=-1,near=1e9;for(const q of c.querySelectorAll('.e')){const r=q.getBoundingClientRect(),d=Math.abs(e.clientX-(r.left+r.right)/2);if(d<near){near=d;i=+q.dataset.i}}   // the notes are small on a phone: take the closest one
-  if(playing)start(b,Math.max(i,0));else{cur=b;from=Math.max(i,0);mark(b,i)}};
-range.onchange=()=>{const a=span()[0];if(playing)start(a);else{cur=a;from=0;mark(a,-1);cells[a].scrollIntoView({block:'center'})}};
-speed.onchange=()=>{if(playing)start(cur)};
+  if(playing)start(b,i);else mark(b,i)};
+range.onchange=()=>{const a=span()[0];if(playing)start(a);else{mark(a,-1);cells[a].scrollIntoView({block:'center'})}};
+speed.onchange=()=>{if(playing)start(hereBar,here)};
 loop.onclick=()=>loop.setAttribute('aria-pressed',loop.getAttribute('aria-pressed')!=='true');
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest('button,select,input')){e.preventDefault();btn.click()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});

@@ -44,6 +44,7 @@ function bar(n,carry){const [st,evs]=BARS[n-1],w=W(st),names=NAMES[n-1],six=[1,2
   let px=carry==='ring'?0:null;
   for(const [x,k] of all){if(k==='tie'){const a=px??x-12;r+=`<path class="tie" d="M${f(a+1)} ${f(S2+4)}Q${f((a+x)/2)} ${f(S2+10)} ${f(x-1)} ${f(S2+4)}"/>`}px=k!=='rest'?x:null}
   return[`<svg viewBox="0 0 ${f(w)} ${f(H)}" role="img" aria-label="${n}小節目 ${esc(names.map(q=>q[1]).join(' '))}">${o}<g class="rh">${r}</g></svg>`,nc]}
+T.X=X;T.W=W;       // app.js places the moving line with these
 let c='rest';
 for(const el of document.querySelectorAll('.bar')){let h;[h,c]=bar(+el.dataset.b,c);el.innerHTML=h;el.style.setProperty('--w',(W(BARS[el.dataset.b-1][0])/W(T.STEPS)).toFixed(4))}
 function dia([name,fr,fg]){const N=fr.filter(c=>c!=='x'&&+c).map(Number),lo=N.length?Math.min(...N):1,hi=N.length?Math.max(...N):1,base=hi<=4&&lo<=2?1:lo,n=Math.max(4,hi-base+1),x0=13,y0=6,dx=58/n,dy=7.6,Y=s=>y0+(s-1)*dy,pts={};
