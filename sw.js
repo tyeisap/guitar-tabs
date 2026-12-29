@@ -1,5 +1,5 @@
 // Network first, so a new tab shows up at once; whatever was opened before still works offline.
-const C='guitar-tabs-v1',CORE=['./','index.html','tab.html','body.html','style.css','library.css','library.js','viewer.js','draw.js','app.js','tabs.json','manifest.webmanifest','icon-192.png'];
+const C='guitar-tabs-v1',CORE=['./','index.html','tab.html','body.html','style.css','library.css','library.js','viewer.js','draw.js','app.js','tabs.json','manifest.webmanifest','icon.svg'];
 addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('guitar-tabs-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
