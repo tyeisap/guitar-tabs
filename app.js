@@ -2,29 +2,32 @@ const {BARS,NAMES,SECS,OPEN,BPM,SPB,SHIFT}=window.TAB;
 const $=s=>document.querySelector(s),cells=[...document.querySelectorAll('.bar')];
 const marks=()=>{for(const t of document.querySelectorAll(".tab")){let y=-1e9;for(const b of t.children){const n=b.offsetTop;b.classList.toggle("r0",Math.abs(n-y)>4);y=n}}};
 new ResizeObserver(marks).observe(document.querySelector("main"));
-/* ---- neck: only what is being played at this moment. Always on screen, so it stays readable while the tab scrolls ---- */
+/* ---- neck: the shape the hand holds (hold.js) with the strings to sound lit up. Always on screen ---- */
 const neck=$('#neck'),fx=n=>1-2**(-n/12),NS=Math.max(0,...BARS.flatMap(b=>b[1].flatMap(e=>e[2].map(q=>q[1]))));
-let geo=null,at=[0,0];
+let geo=null,at=[0,-1];
 function drawNeck(){
   const w=neck.clientWidth,h=neck.clientHeight;if(!w)return;
-  const last=Math.max(w<560?10:w<1000?13:17,NS+1),x0=40,k=(w-x0+20)/fx(last),X=n=>x0+k*fx(n),top=h*.11,gap=(h*.68)/5,Y=s=>top+(s-1)*gap;geo={X,Y,gap,x0,h};
+  const last=Math.max(w<560?10:w<1000?13:17,NS+1),x0=40,k=(w-x0+20)/fx(last),X=n=>x0+k*fx(n),top=h*.11,gap=(h*.68)/5,Y=s=>top+(s-1)*gap;geo={X,Y,gap,x0,h,w};
   let o=`<rect x="${x0-6}" y="${top-gap*.45}" width="6" height="${gap*5.9}" fill="#f4efe4"/>`;
   for(let n=1;n<=last;n++)o+=`<path d="M${X(n)} ${top-gap*.45}v${gap*5.9}" stroke="#8f8779" stroke-width="2"/>`;
   for(let n=1;n<=last;n++)if([3,5,7,9,12,15,17,19].includes(n)){const c=(X(n)+X(n-1))/2;for(const y of n===12?[1.5,3.5]:[2.5])o+=`<circle cx="${c}" cy="${top+y*gap}" r="${gap*.15}" fill="#6d6459"/>`;
     o+=`<text x="${c}" y="${h-4}" text-anchor="middle" font-size="13" font-weight="600" fill="#cfc6b4">${n}</text>`}
   for(let s=1;s<=6;s++)o+=`<path d="M${x0-6} ${Y(s)}H${w}" stroke="#d9cfba" stroke-width="${.8+s*.3}"/>`;
   neck.innerHTML=o+'<g id="hit"></g>';showNotes()}
-// the last chord or notes struck before an event: a mute keeps the hand over that shape
-function before(b,i){for(let k=0;k<3&&b>=0;k++,b--,i=b>=0?BARS[b][1].length:0)for(let j=i-1;j>=0;j--){const e=BARS[b][1][j];if(e[1]==='n'&&(e[2].length>1||k))return e[2]}return[]}
 function showNotes(){
-  if(!geo)return;const g=$('#hit'),{X,Y,gap,x0}=geo,[b,i]=at,e=BARS[b]?.[1][i];let o='',say=[];
-  if(!e){g.innerHTML='';return}
-  const r=Math.min(gap*.48,17),mute=e[1]==='x'||e[1]==='m',px=f=>X(f)-Math.min(gap*.8,(X(f)-X(f-1))*.5);
-  if(mute)for(const [s,f] of before(b,i))if(f&&!e[2].some(q=>q[0]===s)){const x=px(f),y=Y(s),d=r*.42;o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#211a17" stroke="#b9ae9b" stroke-width="1.6"/><path d="M${x-d} ${y-d}l${2*d} ${2*d}m0-${2*d}l-${2*d} ${2*d}" stroke="#b9ae9b" stroke-width="2"/>`}
-  const soft=e[1]!=='n';
-  for(const [s,f] of e[2]){const x=f?px(f):x0-22,y=Y(s);say.push(`${s}弦${f||'開放'}`);
-    o+=`<circle cx="${x}" cy="${y}" r="${f?r:r*.92}" fill="${soft?'#211a17':'#d3201f'}" stroke="#ff7a68" stroke-width="${soft?1.6:0}"/><text x="${x}" y="${y+r*.42}" text-anchor="middle" font-size="${r*1.25}" font-weight="700" fill="${soft?'#ff9a8b':'#fff'}">${f}</text>`}
-  g.innerHTML=o;neck.setAttribute('aria-label',(mute?'ミュート ':'')+say.join(' '))}
+  if(!geo)return;const g=$('#hit'),{X,Y,gap,x0,w}=geo,[b,i]=at,e=BARS[b]?.[1][Math.max(i,0)],H=TAB.HOLDS[b]?.[Math.max(i,0)];
+  if(!e||!H){g.innerHTML='';return}
+  const r=Math.min(gap*.48,17),px=f=>X(f)-Math.min(gap*.8,(X(f)-X(f-1))*.5),hit=i<0?[]:e[2],mute=i>=0&&(e[1]==='x'||e[1]==='m'),off=mute||(H.next&&i>=0),soft=e[1]!=='n';
+  let glow='',bars='',o='';const by={},say=[],now=new Map(hit);
+  for(const [s,f] of hit){const x=f?px(f):x0-6;glow+=`<path d="M${x} ${Y(s)}H${w}" class="gl${soft?' soft':''}"/><path d="M${x} ${Y(s)}H${w}" class="gs${soft?' soft':''}"/>`}
+  const dot=(s,f,on)=>{const x=px(f),y=Y(s),c=on?(soft?'on soft':'on'):off?'up':'dn',n=H.h[s]===f?H.g[s]||'':'';if(n&&!off)(by[n+'/'+f]??=[]).push([x,y]);
+    o+=`<circle cx="${x}" cy="${y}" r="${r}" class="${c}"${on?` data-n="${s}:${f}"`:''}/><text x="${x}" y="${y+r*.42}" font-size="${r*1.2}" class="${c}">${n}</text>`};
+  for(const k in H.h){const s=+k,f=H.h[s];if(f>0&&!(now.has(s)&&now.get(s)!==f))dot(s,f,now.get(s)===f)}
+  for(const [s,f] of hit){say.push(`${s}弦${f||'開放'}`);if(f){if(H.h[s]!==f)dot(s,f,true)}
+    else o+=`<circle cx="${x0-22}" cy="${Y(s)}" r="${r*.92}" class="on${soft?' soft':''}" data-n="${s}:0"/><text x="${x0-22}" y="${Y(s)+r*.42}" font-size="${r*1.2}" class="on${soft?' soft':''}">0</text>`}
+  for(const a of Object.values(by))if(a.length>1)bars+=`<path d="M${a[0][0]} ${Math.min(...a.map(q=>q[1]))}V${Math.max(...a.map(q=>q[1]))}" class="br" stroke-width="${r*1.5}"/>`;
+  g.innerHTML=glow+bars+o;
+  const held=Object.entries(H.h).filter(q=>q[1]>0).reverse().map(([s,f])=>`${s}弦${f}フレット`).join(' ');neck.setAttribute('aria-label',`押さえる形 ${held||'なし'}。${mute?'ミュート':say.length?'鳴らす '+say.join(' '):''}`)}
 new ResizeObserver(drawNeck).observe(neck);
 /* ---- sound ---- */
 let ac,out,timer,playing=false,cur=0,evI=0,tBar=0,queue=[],raf,held={},cache={},noise;
@@ -73,7 +76,7 @@ function mark(b,i){
     if(playing){const r=c.getBoundingClientRect(),lid=neck.getBoundingClientRect().bottom;if(r.top<lid+4||r.bottom>innerHeight-84)scrollTo({top:scrollY+r.top-lid-14,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
   const p=i<0?0:BARS[b][1][i][0],nm=nameAt(b,p);hereBar=b;here=i;if(!playing)line(b,p);
   if(i>=0){const e=cells[b].querySelector(`[data-i="${i}"]`);if(e){e.classList.add('on');lit=[e]}}
-  nowOut.innerHTML=`${b+1}小節　${nm.replaceAll('♭','<i class="fl">♭</i>')}`;at=[b,Math.max(i,0)];showNotes()}
+  nowOut.innerHTML=`${b+1}小節　${nm.replaceAll('♭','<i class="fl">♭</i>')}`;at=[b,i];showNotes()}
 function frame(){const t=ac.currentTime-(ac.outputLatency||0);
   while(tl.length>1&&tl[1][0]<=t)tl.shift();
   while(queue.length&&queue[0][0]<=t){const q=queue.shift();if(q[1]<0){stop();mark(span()[0],-1);return}mark(q[1],q[2])}
