@@ -1,0 +1,86 @@
+const {BARS,NAMES,SECS,OPEN,BPM,SPB,SHIFT}=window.TAB;
+const $=s=>document.querySelector(s),cells=[...document.querySelectorAll('.bar')];
+const marks=()=>{for(const t of document.querySelectorAll(".tab")){let y=-1e9;for(const b of t.children){const n=b.offsetTop;b.classList.toggle("r0",Math.abs(n-y)>4);y=n}}};
+new ResizeObserver(marks).observe(document.querySelector("main"));
+/* ---- neck: only what is being played at this moment. Always on screen, so it stays readable while the tab scrolls ---- */
+const neck=$('#neck'),fx=n=>1-2**(-n/12),NS=Math.max(0,...BARS.flatMap(b=>b[1].flatMap(e=>e[2].map(q=>q[1]))));
+let geo=null,at=[0,0];
+function drawNeck(){
+  const w=neck.clientWidth,h=neck.clientHeight;if(!w)return;
+  const last=Math.max(w<560?10:w<1000?13:17,NS+1),x0=40,k=(w-x0+20)/fx(last),X=n=>x0+k*fx(n),top=h*.11,gap=(h*.68)/5,Y=s=>top+(s-1)*gap;geo={X,Y,gap,x0,h};
+  let o=`<rect x="${x0-6}" y="${top-gap*.45}" width="6" height="${gap*5.9}" fill="#f4efe4"/>`;
+  for(let n=1;n<=last;n++)o+=`<path d="M${X(n)} ${top-gap*.45}v${gap*5.9}" stroke="#8f8779" stroke-width="2"/>`;
+  for(let n=1;n<=last;n++)if([3,5,7,9,12,15,17,19].includes(n)){const c=(X(n)+X(n-1))/2;for(const y of n===12?[1.5,3.5]:[2.5])o+=`<circle cx="${c}" cy="${top+y*gap}" r="${gap*.15}" fill="#6d6459"/>`;
+    o+=`<text x="${c}" y="${h-4}" text-anchor="middle" font-size="13" font-weight="600" fill="#cfc6b4">${n}</text>`}
+  for(let s=1;s<=6;s++)o+=`<path d="M${x0-6} ${Y(s)}H${w}" stroke="#d9cfba" stroke-width="${.8+s*.3}"/>`;
+  neck.innerHTML=o+'<g id="hit"></g>';showNotes()}
+// the last chord or notes struck before an event: a mute keeps the hand over that shape
+function before(b,i){for(let k=0;k<3&&b>=0;k++,b--,i=b>=0?BARS[b][1].length:0)for(let j=i-1;j>=0;j--){const e=BARS[b][1][j];if(e[1]==='n'&&(e[2].length>1||k))return e[2]}return[]}
+function showNotes(){
+  if(!geo)return;const g=$('#hit'),{X,Y,gap,x0}=geo,[b,i]=at,e=BARS[b]?.[1][i];let o='',say=[];
+  if(!e){g.innerHTML='';return}
+  const r=Math.min(gap*.48,17),mute=e[1]==='x'||e[1]==='m',px=f=>X(f)-Math.min(gap*.8,(X(f)-X(f-1))*.5);
+  if(mute)for(const [s,f] of before(b,i))if(f&&!e[2].some(q=>q[0]===s)){const x=px(f),y=Y(s),d=r*.42;o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#211a17" stroke="#b9ae9b" stroke-width="1.6"/><path d="M${x-d} ${y-d}l${2*d} ${2*d}m0-${2*d}l-${2*d} ${2*d}" stroke="#b9ae9b" stroke-width="2"/>`}
+  const soft=e[1]!=='n';
+  for(const [s,f] of e[2]){const x=f?px(f):x0-22,y=Y(s);say.push(`${s}弦${f||'開放'}`);
+    o+=`<circle cx="${x}" cy="${y}" r="${f?r:r*.92}" fill="${soft?'#211a17':'#d3201f'}" stroke="#ff7a68" stroke-width="${soft?1.6:0}"/><text x="${x}" y="${y+r*.42}" text-anchor="middle" font-size="${r*1.25}" font-weight="700" fill="${soft?'#ff9a8b':'#fff'}">${f}</text>`}
+  g.innerHTML=o;neck.setAttribute('aria-label',(mute?'ミュート ':'')+say.join(' '))}
+new ResizeObserver(drawNeck).observe(neck);
+/* ---- sound ---- */
+let ac,out,timer,playing=false,cur=0,evI=0,tBar=0,queue=[],raf,held={},cache={},noise;
+function pluck(m){ // Karplus-Strong, tuned like the recording
+  if(cache[m])return cache[m];
+  const sr=ac.sampleRate,f=440*2**((m+SHIFT-69)/12),N=sr/f-.5,n=Math.floor(N),fr=N-n,L=Math.floor(sr*2.4),y=new Float32Array(L+n+2);
+  let b=Float32Array.from({length:n+1},()=>Math.random()*2-1);
+  for(let k=0;k<2;k++)b=b.map((v,i)=>.5*(v+b[(i+n)%(n+1)]));
+  const pp=Math.max(1,Math.floor(n*.16));for(let i=0;i<=n;i++)y[i]=b[i]-b[(i+n+1-pp)%(n+1)];
+  const g=m>52?.9965:.998;let pk=0;
+  for(let i=n+1;i<y.length;i++){const a=y[i-n],c=y[i-n-1],d=i>n+1?y[i-n-2]:0;y[i]=g*((1-fr)*.5*(a+c)+fr*.5*(c+d))}
+  for(const v of y)pk=Math.max(pk,Math.abs(v));
+  const buf=ac.createBuffer(1,L,sr),o=buf.getChannelData(0);for(let i=0;i<L;i++)o[i]=y[i+n+1]/pk*Math.min(1,(L-i)/2000);
+  return cache[m]=buf}
+function init(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor(),lo=ac.createBiquadFilter(),hi=ac.createBiquadFilter();
+  lo.type='peaking';lo.frequency.value=190;lo.gain.value=4;lo.Q.value=.8;hi.type='highshelf';hi.frequency.value=3800;hi.gain.value=-5;
+  out=ac.createGain();out.gain.value=.55;out.connect(lo);lo.connect(hi);hi.connect(c);c.connect(ac.destination);
+  noise=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*.009))}
+function stopString(s,t){const h=held[s];if(h){h.g.gain.setTargetAtTime(0,t,.008);h.n.stop(t+.08);held[s]=null}}
+function fire(ev,t){const [,k,ns,dir,tech,a]=ev;
+  if(k==='x'||k==='m'){for(let s=1;s<=6;s++)stopString(s,t);const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noise;f.type='bandpass';f.frequency.value=1500;f.Q.value=.7;g.gain.value=.5*a;n.connect(f);f.connect(g);g.connect(out);n.start(t)}
+  if(k==='n'&&ns.length>2)for(let s=1;s<=6;s++)stopString(s,t);
+  const l=dir<0?[...ns].reverse():ns;
+  l.forEach(([s,f],i)=>{const u=t+i*(ns.length>2?.009:.003);stopString(s,u);const n=ac.createBufferSource(),g=ac.createGain();n.buffer=pluck(OPEN[s]+f);
+    g.gain.value=(k==='n'?(tech?.34:.26+.24*a):.16)*(s>4?1.1:.9);n.connect(g);g.connect(out);n.start(u);held[s]={n,g}})}
+/* ---- transport ---- */
+const range=$('#range'),speed=$('#speed'),loop=$('#loop'),btn=$('#play'),nowOut=$('#now');
+const step=()=>60/(BPM*speed.value)/SPB;
+const span=()=>{const s=SECS.find(s=>s[0]===range.value);return s?[s[2]-1,s[3]-1]:[0,BARS.length-1]};
+const nameAt=(b,p)=>{let n=NAMES[b][0]?.[1]||'';for(const [s,c] of NAMES[b])if(p>=s-.01)n=c;return n};
+function sched(){
+  while(tBar!==null&&playing){const [len,evs]=BARS[cur];
+    if(evI>=evs.length){const end=tBar+len*step();if(end>ac.currentTime+.18)return;
+      const [a,z]=span();tBar=end;evI=0;if(cur>=z){if(loop.getAttribute('aria-pressed')==='true')cur=a;else{queue.push([end,-1]);tBar=null;return}}else cur++;continue}
+    const e=evs[evI],t=tBar+e[0]*step();if(t>ac.currentTime+.18)return;
+    fire(e,Math.max(t,ac.currentTime));queue.push([t,cur,evI]);evI++}}
+let lit=[],nowBar=-1,from=0;
+function mark(b,i){
+  for(const e of lit)e.classList.remove('on');lit=[];
+  if(b!==nowBar){cells[nowBar]?.classList.remove('now');nowBar=b;const c=cells[b];c.classList.add('now');
+    if(playing){const r=c.getBoundingClientRect(),lid=neck.getBoundingClientRect().bottom;if(r.top<lid+4||r.bottom>innerHeight-84)scrollTo({top:scrollY+r.top-lid-14,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
+  const p=i<0?0:BARS[b][1][i][0],nm=nameAt(b,p);
+  if(i>=0){const e=cells[b].querySelector(`[data-i="${i}"]`);if(e){e.classList.add('on');lit=[e]}}
+  nowOut.innerHTML=`${b+1}小節　${nm.replaceAll('♭','<i class="fl">♭</i>')}`;at=[b,Math.max(i,0)];showNotes()}
+function frame(){const t=ac.currentTime-(ac.outputLatency||0);while(queue.length&&queue[0][0]<=t){const q=queue.shift();if(q[1]<0){stop();cur=span()[0];return}mark(q[1],q[2])}if(playing)raf=requestAnimationFrame(frame)}
+function start(b,i=0){if(!ac)init();ac.resume();clearInterval(timer);cancelAnimationFrame(raf);for(let s=1;s<=6;s++)stopString(s,ac.currentTime);
+  cur=b;evI=i;queue=[];tBar=ac.currentTime+.12-(i?BARS[b][1][i][0]*step():0);playing=true;btn.textContent='■';btn.setAttribute('aria-label','停止');sched();timer=setInterval(sched,40);raf=requestAnimationFrame(frame)}
+function stop(){playing=false;clearInterval(timer);cancelAnimationFrame(raf);queue=[];if(ac)for(let s=1;s<=6;s++)stopString(s,ac.currentTime);btn.textContent='▶';btn.setAttribute('aria-label','再生');for(const e of lit)e.classList.remove('on');lit=[];if(nowBar>=0)cur=nowBar}
+btn.onclick=()=>{if(playing)return stop();const [a,z]=span();if(cur<a||cur>z)start(a);else start(cur,from);from=0};
+document.querySelector('main').onclick=e=>{const g=e.target.closest('.go');if(g){range.value=g.dataset.s;start(span()[0]);return}
+  const c=e.target.closest('.bar');if(!c)return;const b=+c.dataset.b-1,[a,z]=span();if(b<a||b>z)range.value='all';let i=-1,near=1e9;for(const q of c.querySelectorAll('.e')){const r=q.getBoundingClientRect(),d=Math.abs(e.clientX-(r.left+r.right)/2);if(d<near){near=d;i=+q.dataset.i}}   // the notes are small on a phone: take the closest one
+  if(playing)start(b,Math.max(i,0));else{cur=b;from=Math.max(i,0);mark(b,i)}};
+range.onchange=()=>{const a=span()[0];if(playing)start(a);else{cur=a;from=0;mark(a,-1);cells[a].scrollIntoView({block:'center'})}};
+speed.onchange=()=>{if(playing)start(cur)};
+loop.onclick=()=>loop.setAttribute('aria-pressed',loop.getAttribute('aria-pressed')!=='true');
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest('button,select,input')){e.preventDefault();btn.click()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});
+mark(0,-1);drawNeck();

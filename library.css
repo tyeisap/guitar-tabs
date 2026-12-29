@@ -1,0 +1,22 @@
+body{margin:0}[hidden]{display:none!important}
+body.lib{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+.lib header{padding-top:calc(env(safe-area-inset-top,0px) + clamp(26px,5vw,56px))}
+#count{margin:0;font-weight:700}
+.tools{display:flex;gap:8px;margin-bottom:12px}
+.tools input,.tools select{min-height:48px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 16px "Zen Kaku Gothic New","Hiragino Sans",sans-serif;padding:0 12px}
+.tools input{flex:1 1 0;max-width:460px}
+#list{list-style:none;margin:0;padding:0}
+#list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center;padding:18px max(var(--g),env(safe-area-inset-right,0px)) 18px max(var(--g),env(safe-area-inset-left,0px));margin:0 calc(-1*max(var(--g),env(safe-area-inset-right,0px))) 0 calc(-1*max(var(--g),env(safe-area-inset-left,0px)));color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+#list a:hover,#list a:active{background:var(--now)}
+#list h2{font-size:clamp(20px,2.6vw,26px);line-height:1.3;overflow-wrap:anywhere}
+.by{font-weight:500;font-size:16px;color:var(--ink2);margin-left:.6em}
+.facts{display:flex;flex-wrap:wrap;gap:0 1em;grid-column:1;margin:0;color:var(--ink2);font-size:15px}
+.facts span{white-space:nowrap}
+.used{grid-column:1;margin:4px 0 0;font:600 17px/1.4 "Barlow Semi Condensed","Zen Kaku Gothic New",sans-serif;display:flex;flex-wrap:wrap;gap:0 14px}
+.bpm{grid-area:1/2/4/3;text-align:center;font:700 34px/1 "Barlow Semi Condensed",sans-serif}.bpm small{display:block;font:500 13px/1.6 "Zen Kaku Gothic New",sans-serif;color:var(--ink2)}
+/* viewer */
+.nav{display:flex;gap:8px;justify-content:space-between;padding:0 max(var(--g),env(safe-area-inset-right,0px)) 0 max(var(--g),env(safe-area-inset-left,0px))}
+.viewer header{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+.nav a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700;text-decoration:none}.nav a:hover{text-decoration:underline}
+.nav+.top{padding-top:10px}
+.state{padding:24px}

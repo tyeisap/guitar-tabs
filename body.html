@@ -1,0 +1,20 @@
+<header>
+  <div class="top">
+    <h1><!--TITLE--></h1>
+    <dl><!--FACTS--></dl>
+  </div>
+</header>
+<div id="board"><svg id="neck" role="img" aria-label="いま鳴らしている音の位置"></svg></div>
+<main>
+  <div class="read"><!--LEGEND--></div>
+  <!--SECS-->
+  <!--FORMS-->
+  <!--NOTES-->
+</main>
+<div class="player" role="region" aria-label="再生">
+  <button id="play" aria-label="再生">▶</button>
+  <select id="range" aria-label="再生する区間"><option value="all">全体</option><!--OPTS--></select>
+  <select id="speed" aria-label="速さ"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1" selected>100%</option></select>
+  <button id="loop" aria-pressed="false">くり返し</button>
+  <output id="now">1小節</output>
+</div>
