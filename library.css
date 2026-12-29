@@ -6,7 +6,8 @@ body.lib{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
 .tools input,.tools select{min-height:48px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 16px "Zen Kaku Gothic New","Hiragino Sans",sans-serif;padding:0 12px}
 .tools input{flex:1 1 0;max-width:460px}
 #list{list-style:none;margin:0;padding:0}
-#list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center;padding:18px max(var(--g),env(safe-area-inset-right,0px)) 18px max(var(--g),env(safe-area-inset-left,0px));margin:0 calc(-1*max(var(--g),env(safe-area-inset-right,0px))) 0 calc(-1*max(var(--g),env(safe-area-inset-left,0px)));color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+#list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center;padding:18px max(var(--g),env(safe-area-inset-right,0px)) 4px max(var(--g),env(safe-area-inset-left,0px));margin:0 calc(-1*max(var(--g),env(safe-area-inset-right,0px))) 0 calc(-1*max(var(--g),env(safe-area-inset-left,0px)));color:inherit;text-decoration:none;}
+#list li{border-bottom:1px solid var(--rule);padding-bottom:6px}
 #list a:hover,#list a:active{background:var(--now)}
 #list h2{font-size:clamp(20px,2.6vw,26px);line-height:1.3;overflow-wrap:anywhere}
 .by{font-weight:500;font-size:16px;color:var(--ink2);margin-left:.6em}
@@ -20,3 +21,11 @@ body.lib{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
 .nav a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700;text-decoration:none}.nav a:hover{text-decoration:underline}
 .nav+.top{padding-top:10px}
 .state{padding:24px}
+.nav span{display:flex;gap:18px}
+.rename{min-height:44px;padding:0;border:0;background:none;color:inherit;font:700 15px "Zen Kaku Gothic New","Hiragino Sans",sans-serif;cursor:pointer}.rename:hover{text-decoration:underline}
+#list .rename{color:var(--ink2);font-weight:500;font-size:14px}
+h1 .by{color:inherit;font-size:.5em;display:inline-block}
+.rename-box{width:min(440px,calc(100vw - 32px));border:0;border-radius:8px;padding:20px;background:var(--bg);color:var(--ink)}.rename-box::backdrop{background:#000a}
+.rename-box label{display:block;margin-top:14px;font-weight:700;font-size:14px}.rename-box input{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 17px "Zen Kaku Gothic New","Hiragino Sans",sans-serif}
+.note,.err{margin:12px 0 0;font-size:14px;color:var(--ink2)}.err{color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.acts button{min-height:48px;padding:0 16px;border:0;border-radius:4px;background:var(--rule);color:var(--ink);font:700 16px "Zen Kaku Gothic New","Hiragino Sans",sans-serif;cursor:pointer}.acts .ok{background:var(--dot);color:#fff}
